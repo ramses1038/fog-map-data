@@ -34,3 +34,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload kr-v2 out/KR.festivals.json.gz out/KR.festivals.summary.json --clobber
+
+      # 깃허브는 60일 동안 저장소에 새 기록(커밋)이 없으면 정해진 시간 작업을 멈춘다.
+      # 마지막 기록이 45일보다 오래되면 날짜만 적은 작은 기록을 남겨 계속 돌게 한다.
+      - name: 자동 작업 멈춤 막기
+        run: |
+          last=$(git log -1 --format=%ct)
+          if [ $(( $(date +%s) - last )) -gt $(( 45 * 86400 )) ]; then
+            date -u +%F > .keepalive
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .keepalive
+            git commit -m "자동 작업 유지 [skip ci]"
+            git push
+          fi
